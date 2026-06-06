@@ -1,0 +1,29 @@
+.program vga
+.side_set 1 opt ; Controla o HSYNC no pino lateral (GP6)
+
+; Definições para facilitar leitura
+.define HSYNC_ACTIVE 0 ; Pulso de sincronia é LOW
+.define HSYNC_IDLE   1 ; Estado normal é HIGH
+
+.wrap_target
+    ; --- PARTE VISÍVEL (320 Pixels) ---
+    ; Loop principal de desenho.
+    ; O C deve enviar dados já formatados para sua pinagem invertida
+    mov x, 319           side HSYNC_IDLE 
+loop_pixels:
+    out pins, 6          side HSYNC_IDLE [1] ; 6 bits de cor. Delay [1] para pixel clock
+    jmp x-- loop_pixels  side HSYNC_IDLE
+
+    ; --- FRONT PORCH (Preto) ---
+    set pins, 0          side HSYNC_IDLE [15]
+
+    ; --- HSYNC PULSE (Sincronia) ---
+    ; Aqui o pino 6 vai para LOW
+    set pins, 0          side HSYNC_ACTIVE [31]
+    nop                  side HSYNC_ACTIVE [31]
+    nop                  side HSYNC_ACTIVE [31]
+
+    ; --- BACK PORCH (Preto) ---
+    set pins, 0          side HSYNC_IDLE [31]
+    nop                  side HSYNC_IDLE [15]
+.wrap
